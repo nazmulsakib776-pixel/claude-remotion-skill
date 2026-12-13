@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>history-shorts</title>
+<style>
+  @font-face { font-family: 'BN'; src: url('node_modules/@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-800-normal.woff2') format('woff2'); font-weight: 800; }
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+  canvas { display: block; }
+  #vig { position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.42) 100%); }
+  #grad { position: absolute; left: 0; right: 0; bottom: 0; height: 520px; pointer-events: none;
+    background: linear-gradient(to top, rgba(0,0,0,.62), rgba(0,0,0,0)); }
+  #sub { position: absolute; left: 0; right: 0; top: 1560px; height: 120px; text-align: center; white-space: nowrap;
+    font: 800 66px/120px 'BN', sans-serif; color: #fff; }
+  #sub span { display: inline-block; margin: 0 .16em; paint-order: stroke fill; -webkit-text-stroke: 11px #000; text-shadow: 0 4px 14px rgba(0,0,0,.6); }
+  #sub span.cur { color: #FFC83D; }
+  #credit { position: absolute; left: 36px; bottom: 34px; font: 700 30px/1 'Helvetica Neue', Arial, sans-serif; color: rgba(255,255,255,.82);
+    letter-spacing: .5px; -webkit-text-stroke: 3px rgba(0,0,0,.55); paint-order: stroke fill; }
+  #fade { position: absolute; inset: 0; background: #000; opacity: 1; pointer-events: none; }
+</style>
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js" } }</script>
+</head><body>
+<div id="stage"><div id="vig"></div><div id="grad"></div><div id="sub"></div><div id="credit">by NS</div><div id="fade"></div></div>
+<script type="module" src="./src/engine.js"></script>
+</body></html>
