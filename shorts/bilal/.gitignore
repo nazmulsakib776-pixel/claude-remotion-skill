@@ -1,0 +1,6 @@
+node_modules/
+chk/
+out/*.mp4
+out/*.png
+out/render.log
+public/audio/pad.wav
