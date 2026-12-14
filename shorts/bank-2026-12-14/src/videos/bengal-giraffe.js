@@ -17,7 +17,7 @@ export function build({ data }) {
     for (let i = 0; i < 3; i++) { const p = K.palm(7); p.position.set(-14 + i * 3, 0, 8 - i); g.add(p); }
     const sail = [0, 1, 2].map(i => { const a = actor({ robe: [0xd04a3a, 0x3a7ad0, 0xe0a030][i], skin: 0xa9744a, hat: 'cap', hatColor: 0xf2ede0, scale: 0.9 }); a.root.position.set(-10 + i * 1.8, 0.6, 5.5); a.root.rotation.y = 1.1; g.add(a.root); return a; });
     const cl = clouds(7, 3, 36, 160), bd = birds(7, 4, 16); g.add(cl, bd);
-    const tag = labelBN('বাংলা', { scale: 1.5, color: '#ffe36a' }); tag.position.set(-8, 9, 5); g.add(tag);
+    const tag = labelBN('বাংলা', { scale: 1.5, color: '#ffe36a' }); tag.position.set(-3.5, 9, 5); g.add(tag);
     shots.push({ s0: 0, g, env: SEA, update(u, t) { w.userData.update(t); sh.userData.update(t); sh.position.y = 0.2 + Math.sin(t * 1.6) * 0.18; sh.rotation.z = Math.sin(t * 1.4) * 0.03; gf.walk(0, 0); gf.neck.rotation.x = -0.25 + Math.sin(t * 1.5) * 0.08; gf.head.rotation.z = Math.sin(t * 2) * 0.12; sail.forEach((a, i) => (i === 1 ? A.wave(a, t + i) : A.cheer(a, t * 0.6, i))); cl.userData.update(t); bd.userData.update(t); tag.position.y = 9 + Math.sin(t * 2) * 0.15; },
       cam: (u) => ({ pos: [lerp(-4, 4, u), lerp(6, 5, u), 25], look: [lerp(-4, -1, u), 3.6, 0], fov: 50 }) }); }
   // 2 voyage
