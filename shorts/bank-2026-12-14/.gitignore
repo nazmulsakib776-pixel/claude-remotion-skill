@@ -2,3 +2,4 @@ out/
 tmp/
 node_modules/
 render.log
+finish.log
