@@ -1,0 +1,28 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>bank-2026-12-14</title>
+<style>
+  @font-face { font-family: 'BN'; src: url('node_modules/@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-800-normal.woff2') format('woff2'); font-weight: 800; }
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+  canvas { display: block; }
+  #vig { position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.42) 100%); }
+  #grad { position: absolute; left: 0; right: 0; bottom: 0; height: 520px; pointer-events: none;
+    background: linear-gradient(to top, rgba(0,0,0,.62), rgba(0,0,0,0)); }
+  #sub { position: absolute; left: 0; right: 0; top: 1600px; height: 120px; text-align: center; white-space: nowrap;
+    font: 800 66px/120px 'BN', sans-serif; color: #fff; }
+  #sub span { display: inline-block; margin: 0 .16em; paint-order: stroke fill; -webkit-text-stroke: 11px #000; text-shadow: 0 4px 14px rgba(0,0,0,.6); }
+  #sub span.cur { color: #FFC83D; }
+  #credit { position: absolute; left: 36px; bottom: 34px; font: 700 30px/1 'Helvetica Neue', Arial, sans-serif; color: rgba(255,255,255,.82);
+    letter-spacing: .5px; -webkit-text-stroke: 3px rgba(0,0,0,.55); paint-order: stroke fill; }
+  #ripple { position: absolute; width: 600px; height: 600px; border-radius: 50%; border: 22px solid #ff2a2a; box-shadow: 0 0 60px #ff2a2a, inset 0 0 60px #ff2a2a; opacity: 0; pointer-events: none; }
+  #cta { position: absolute; left: 0; right: 0; top: 330px; text-align: center; opacity: 0; pointer-events: none; font-family: 'BN', sans-serif; font-weight: 800; }
+  #cta .bubble { display: inline-block; padding: 18px 44px; border-radius: 40px; background: #fff; color: #222; font-size: 62px; border: 7px solid #111; box-shadow: 0 10px 0 rgba(0,0,0,.35); }
+  #cta #follow { display: block; width: 520px; margin: 34px auto 0; padding: 20px 0; border-radius: 60px; background: #ff3b3b; color: #fff; font-size: 68px; border: 7px solid #fff; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+  #fade { position: absolute; inset: 0; background: #000; opacity: 1; pointer-events: none; }
+</style>
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+</head><body>
+<div id="stage"><div id="vig"></div><div id="grad"></div><div id="sub"></div><div id="ripple"></div><div id="cta"><span class="bubble">কমেন্টে জানান 💬</span><span id="follow">ফলো করুন ➕</span></div><div id="credit">by NS</div><div id="fade"></div></div>
+<script type="module" src="./src/engine.js"></script>
+</body></html>
