@@ -1,0 +1,12 @@
+# key | label used in video | verification note
+chuknagar | Chuknagar memorial (Chuknagar massacre section) | File title and Bengali description name the Chuknagar Martyrs' Memorial; category "Monuments and memorials of Bangladesh Liberation War"
+gallamari1 | Gallamari memorial (Gallamari section) | PID caption: wreath-laying at the "Gallamari Martyred Intellectuals Memorial in Khulna" (photo shows the memorial, not the 1971 radio station buildings)
+gallamari2 | Gallamari memorial (alternate) | PID caption: "Gallamari Shaheed Memorial" in Khulna
+rupsha1 | Rupsha river, Khulna | Description: Rupsha River from Khan Jahan Ali (Rupsha) Bridge, Khulna; category Rupsha River
+mongla1 | Mongla port | Category "Port of Mongla"; EXIF/Commons coordinates 22.462N 89.587E (Mongla)
+mongla2 | Mongla port (alternate) | Title/description: ship in Mongla Sea Port; category Port of Mongla
+shipyard1 | Khulna Shipyard | Category "Khulna Shipyard"; title Khulna Ship Yard LTD (present-day yard; location on the Rupsha/Bhairab river bank at Khulna)
+circuit1 | Khulna Circuit House area | Title "Circuit house Area, Khulna"; coordinates 22.8142N 89.5708E
+circuit2 | Khulna Circuit House grounds | PID caption: event "held at Khulna Circuit House grounds" (2018)
+circuit3 | Khulna Circuit House | PID caption: meeting "at the Khulna Circuit House" (2016)
+city1 | Khulna city | Title Khulna Skyline; coordinates 22.807N 89.569E; category Khulna
