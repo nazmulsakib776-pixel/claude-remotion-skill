@@ -1,0 +1,15 @@
+import {LINES, SHOTS, WORDS, TOTAL_SEC} from '../src/timing.ts';
+import fs from 'node:fs';
+const f = (s) => s.toFixed(2);
+const ts = (s) => { const ms = Math.round(s * 1000); const h = String(Math.floor(ms / 3600000)).padStart(2, '0'); const m = String(Math.floor(ms / 60000) % 60).padStart(2, '0'); const sec = String(Math.floor(ms / 1000) % 60).padStart(2, '0'); return `${h}:${m}:${sec},${String(ms % 1000).padStart(3, '0')}`; };
+const out = process.argv[2];
+let md = `# বিয়ে দেন! — সিন ও লাইন টাইমিং (ভয়েস সিঙ্কের জন্য)\n\n1080×1920 · 30 fps · মোট ${TOTAL_SEC} সেকেন্ড · ভিডিও সম্পূর্ণ নীরব (কোনো ন্যারেশন নেই)\n\n## ১) ওয়াজের লাইন (সাবটাইটেলের সাথে মিল)\n\n| # | শুরু (s) | শেষ (s) | সময় | লাইন |\n|---|---|---|---|---|\n`;
+for (const l of LINES) md += `| ${l.id} | ${f(l.start)} | ${f(l.end)} | ${f(l.end - l.start)}s | ${l.text} |\n`;
+md += `\n## ২) সিন / শট তালিকা\n\n| শট | শুরু (s) | শেষ (s) | কী ঘটছে |\n|---|---|---|---|\n`;
+for (const s of SHOTS) md += `| ${s.id} | ${f(s.start)} | ${f(s.end)} | ${s.name} |\n`;
+md += `\n## ৩) শব্দ-ধরে টাইমিং (গোল্ড হাইলাইট)\n\n| লাইন | শব্দ | শুরু | শেষ |\n|---|---|---|---|\n`;
+for (const w of WORDS) md += `| ${w.line} | ${w.text} | ${f(w.start)} | ${f(w.end)} |\n`;
+md += `\n> আসল ভয়েসের সাথে মেলাতে \`src/timing.ts\`-এর LINES-এর start/end বদলে আবার রেন্ডার করুন — শব্দ-টাইমিং ও সাবটাইটেল নিজে থেকে নতুন করে ছড়িয়ে যাবে। শটের কাট বদলাতে SHOTS-এর সময় মেলান।\n`;
+fs.writeFileSync(out + '/timing.md', md);
+fs.writeFileSync(out + '/lines.srt', LINES.map((l, i) => `${i + 1}\n${ts(l.start)} --> ${ts(l.end)}\n${l.text}\n`).join('\n'));
+fs.writeFileSync(out + '/timing.json', JSON.stringify({totalSec: TOTAL_SEC, fps: 30, lines: LINES, shots: SHOTS, words: WORDS}, null, 2));
