@@ -24,7 +24,5 @@ out+=["","## Maps","Backdrop outline: Natural Earth (public domain) via the `wor
 "- The Business Standard, “The text-book battle that freed Khulna on 17 December” — https://www.tbsnews.net/supplement/text-book-battle-freed-khulna-17-december-758282?amp",
 "- The Daily Star Bangla, ঢাকায় আত্মসমর্পণের পরও যুদ্ধ চলেছিল যেসব জায়গায় — https://online92-bn.thedailystar.net/literature/history-tradition/history/news-431771",
 ""]
-import os
-missing=[l.split('|')[1].strip() for l in open('scripts/used.txt') if l.strip() and not l.startswith('#') and not os.path.exists('public/photos/'+l.split('|')[0].strip()+'.jpg')]
-out+=["## Photos verified (metadata) but not yet downloaded into public/photos","These were verified on Commons (title, description, categories, coordinates, licence — see scripts/used.txt) but upload.wikimedia.org returned HTTP 429 for this machine's IP, so the image bytes could not be fetched yet:","",*[f"- {m}" for m in missing],"","Not found on Commons at all: Shiromoni memorial/battlefield (no verified photo exists there; the video uses a map + typography for Shiromoni)."]
+out+=["## Place without a verified photo","Shiromoni (memorial / battlefield): no verified photo exists on Wikimedia Commons, so the video uses an animated map and date typography there.",""]
 open('CREDITS.md','w').write("\n".join(out))

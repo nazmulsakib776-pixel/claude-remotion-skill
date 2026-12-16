@@ -65,20 +65,21 @@ export const photoCredit = (k: PhotoKey) => {
 };
 
 /** Real photo with slow Ken Burns + vignette. Never distorts: always objectFit cover. */
-export const PhotoLayer: React.FC<{k: PhotoKey; frames: number; from?: [number, number, number]; to?: [number, number, number]; fit?: 'cover' | 'contain'; pos?: string; origin?: string; style?: React.CSSProperties}> = ({k, frames, from = [1.0, 0, 0], to = [1.08, -12, -6], pos = '50% 50%', origin = '50% 50%', style}) => {
+export const PhotoLayer: React.FC<{k: PhotoKey; frames: number; from?: [number, number, number]; to?: [number, number, number]; fit?: 'cover' | 'contain'; pos?: string; origin?: string; style?: React.CSSProperties}> = ({k, frames, from = [1.0, 0, 0], to = [1.08, -12, -6], fit = 'cover', pos = '50% 50%', origin = '50% 50%', style}) => {
   const f = useCurrentFrame();
   const p = interpolate(f, [0, frames], [0, 1], {...clamp, easing: Easing.inOut(Easing.sin)});
   const s = from[0] + (to[0] - from[0]) * p, x = from[1] + (to[1] - from[1]) * p, y = from[2] + (to[2] - from[2]) * p;
   return (
     <div style={{position: 'absolute', inset: 0, overflow: 'hidden', ...style}}>
-      <Img src={staticFile(`photos/${k}.jpg`)} style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: pos, transform: `translate(${x}px, ${y}px) scale(${s})`, transformOrigin: origin, filter: 'saturate(0.82) contrast(1.06) brightness(0.92)'}} />
+      <Img src={staticFile(`photos/${k}.jpg`)} style={{width: '100%', height: '100%', objectFit: fit, objectPosition: pos, transform: `translate(${x}px, ${y}px) scale(${s})`, transformOrigin: origin, filter: 'saturate(0.82) contrast(1.06) brightness(0.92)'}} />
     </div>
   );
 };
 
-const PhotoShotReal: React.FC<{k: PhotoKey; frames: number; placeLabel: string; kicker?: string; lines: {t: number; text: string; strong?: boolean}[]; badge?: string; from?: [number, number, number]; to?: [number, number, number]; pos?: string; origin?: string; panelWidth?: number; panelLeft?: number; panelBottom?: number; title?: string}> = (p) => (
+const PhotoShotReal: React.FC<{k: PhotoKey; frames: number; placeLabel: string; kicker?: string; lines: {t: number; text: string; strong?: boolean}[]; badge?: string; from?: [number, number, number]; to?: [number, number, number]; pos?: string; origin?: string; contain?: boolean; panelWidth?: number; panelLeft?: number; panelBottom?: number; title?: string}> = (p) => (
   <ShotFrame frames={p.frames}>
-    <PhotoLayer k={p.k} frames={p.frames} from={p.from} to={p.to} pos={p.pos} origin={p.origin} />
+    {p.contain && <div style={{position: 'absolute', inset: 0, overflow: 'hidden'}}><Img src={staticFile(`photos/${p.k}.jpg`)} style={{width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(28px) brightness(0.45) saturate(0.8)', transform: 'scale(1.15)'}} /></div>}
+    {p.contain ? <PhotoLayer k={p.k} frames={p.frames} from={p.from} to={p.to} fit="contain" style={{left: 660, right: 40, top: 0, bottom: 0}} /> : <PhotoLayer k={p.k} frames={p.frames} from={p.from} to={p.to} pos={p.pos} origin={p.origin} />}
     <Grain />
     <AbsoluteFill style={{background: 'linear-gradient(90deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 62%), linear-gradient(0deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 40%)'}} />
     <Vignette />

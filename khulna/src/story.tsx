@@ -29,7 +29,7 @@ const shots: Shot[] = [
   // ===== S2: খুলনা কেন গুরুত্বপূর্ণ (38s) =====
   {dur: 7, node: (f) => <PhotoShot k="rupsha1" pos="50% 100%" origin="50% 100%" from={[1.55, 0, 0]} to={[1.7, -30, 0]} frames={f} placeLabel="রূপসা নদী, খুলনা" kicker="খুলনা কেন এত গুরুত্বপূর্ণ ছিল?"
     lines={[{t: 1.6, text: 'নদী, বন্দর, পাটকল আর শিল্পাঞ্চল।', strong: true}]} />},
-  {dur: 6, node: (f) => <PhotoShot k="city1" frames={f} placeLabel="খুলনা শহর" pos="50% 40%" from={[1.0, 0, 0]} to={[1.08, 0, -18]}
+  {dur: 6, node: (f) => <PhotoShot k="city1" frames={f} placeLabel="খুলনা শহর" contain from={[1.0, 0, 0]} to={[1.06, 0, -8]} panelWidth={540}
     lines={[{t: 0.8, text: 'দক্ষিণের এই শহর হাতে রাখা মানেই মোংলা বন্দর আর নদীপথের দখল।', strong: true}]} />},
   {dur: 8, node: (f) => <MapShot frames={f} heading="নদীপথ ও বন্দর" rivers={['bhairab', 'rupsha', 'pasur', 'mongla', 'mayur']}
     cams={[WIDE(0, 89.5, 22.75), WIDE(8, 89.5, 22.72)]}
@@ -58,7 +58,7 @@ const shots: Shot[] = [
 
   // ===== S3: নয় মাসের কান্না (50s) =====
   {dur: 6, node: (f) => <TextShot frames={f} kicker="ডিসেম্বরের যুদ্ধের পেছনে" big="নয় মাসের কান্না" bigSize={104} lines={[{t: 2, text: 'চুকনগর আর গল্লামারি — খুলনার বুকে দুটি ক্ষতের নাম।', size: 32}]} />},
-  {dur: 14, node: (f) => <PhotoShot k="chuknagar" frames={f} placeLabel="চুকনগর শহীদ স্মৃতিস্তম্ভ, ডুমুরিয়া" kicker="২০ মে ১৯৭১ — চুকনগর"
+  {dur: 14, node: (f) => <PhotoShot k="chuknagar" frames={f} from={[1.0, 0, 0]} to={[1.05, -8, -4]} pos="50% 60%" placeLabel="চুকনগর শহীদ স্মৃতিস্তম্ভ, ডুমুরিয়া" kicker="২০ মে ১৯৭১ — চুকনগর"
     lines={[{t: 1.4, text: 'সীমান্তের দিকে পালাতে থাকা হাজারো মানুষ জড়ো হয়েছিল ভদ্রা নদীর পাড়ে।'}, {t: 4.5, text: 'সকাল থেকে বিকেল পর্যন্ত চললো নির্বিচার গুলি।', strong: true}]} />},
   {dur: 9, node: (f) => <MapShot frames={f} heading="চুকনগর, ডুমুরিয়া" rivers={['bhadra', 'bhairab']}
     cams={[WIDE(0, 89.3, 22.8)]}
@@ -66,7 +66,7 @@ const shots: Shot[] = [
     markers={[{at: 3.4, ll: L.chukngr, label: 'চুকনগর', sub: 'ভদ্রা নদীর পাড়', kind: 'big', color: C.redHi, dx: 20, dy: -2, fs: 28}]}
     riverLabels={[{name: 'ভদ্রা', ll: [89.197, 22.935], rot: 85, at: 1}]}
     panel={{kicker: 'নিহত', title: 'দশ থেকে বারো হাজার', lines: [{t: 5.6, text: 'স্থানীয় হিসাব আর দলিলপত্রের বর্ণনায়।'}, {t: 6.6, text: 'সঠিক সংখ্যা আজও নিশ্চিত নয় — ইতিহাসবিদদের মধ্যে মতভেদ আছে।'}], width: 560, left: 40, bottom: 54}} />},
-  {dur: 14, node: (f) => <PhotoShot k={pick('gallamari1', 'gallamari2')} frames={f} placeLabel="গল্লামারি শহীদ স্মৃতিসৌধ, খুলনা" kicker="গল্লামারি রেডিও স্টেশন ছিল —"
+  {dur: 14, node: (f) => <PhotoShot k={pick('gallamari1', 'gallamari2')} frames={f} pos="50% 35%" from={[1.0, 0, 0]} to={[1.07, -10, -6]} placeLabel="গল্লামারি শহীদ স্মৃতিসৌধ, খুলনা" kicker="গল্লামারি রেডিও স্টেশন —"
     lines={[{t: 1.4, text: 'নির্যাতন আর হত্যার কেন্দ্র।', strong: true}, {t: 3, text: 'ধরে আনা মুক্তিযোদ্ধা আর সাধারণ মানুষকে হত্যা করে লাশ ফেলা হতো ময়ূর আর ভৈরব নদীতে।'}]} />},
   {dur: 7, node: (f) => <TextShot frames={f} lines={[
     {t: 0.6, text: 'স্বাধীনতার পর সেখান থেকে ট্রাকভর্তি মাথার খুলি উদ্ধারের কথা বলেছেন মুক্তিযোদ্ধারা;', size: 33},
@@ -77,7 +77,7 @@ const shots: Shot[] = [
   {dur: 7, node: (f) => <TextShot frames={f} kicker="তবু খুলনা শুধু কাঁদেনি, লড়েছেও" big="১৫ আগস্ট" bigSize={110} lines={[
     {t: 1.8, text: 'অপারেশন জ্যাকপট', strong: true, size: 52, color: C.gold},
     {t: 3.4, text: 'নৌ-কমান্ডোদের রাতের অভিযান — মোংলা বন্দরে।'}]} />},
-  {dur: 13, node: (f) => <PhotoShot k={pick('mongla1', 'mongla2')} frames={f} placeLabel="মোংলা বন্দর" kicker="বাংলাপিডিয়ার বর্ণনায়"
+  {dur: 13, node: (f) => <PhotoShot k={pick('mongla1', 'mongla2')} frames={f} pos="50% 75%" origin="50% 72%" from={[1.2, 0, 0]} to={[1.4, -20, 0]} placeLabel="মোংলা বন্দর" kicker="বাংলাপিডিয়ার বর্ণনায়"
     lines={[{t: 1.4, text: 'আহসানউল্লাহর নেতৃত্বে আটচল্লিশজন কমান্ডো মোংলা বন্দরে সাঁতরে গিয়ে', strong: true}, {t: 4.2, text: 'ছয়টি জাহাজে মাইন লাগিয়ে দিলেন।', strong: true}]} />},
   {dur: 8, node: (f) => <MapShot frames={f} heading="একই রাতে, চারটি বিস্ফোরণ"
     cams={[{t: 0, lon: 90.0, lat: 23.0, scale: 6800}]}
@@ -131,13 +131,13 @@ const shots: Shot[] = [
       {pts: [[89.535, 22.695], [89.54, 22.74], [89.546, 22.785]], at: 3.4, dur: 1.8, color: C.ally},
       {pts: [[89.62, 22.66], [89.595, 22.72], [89.57, 22.77]], at: 7.2, dur: 1.8, color: C.ally, label: 'মুক্তিযোদ্ধাদের লঞ্চ', labelAt: 8.4, lx: 95, ly: -4}]}
     panel={{lines: [{t: 1.2, text: 'সামনে ট্যাংক, পেছনে কমান্ডো দল, মাথার ওপর শত শত মর্টারের গোলা।'}, {t: 4.4, text: 'চক্রাখালি স্কুল থেকে মেজর জয়নাল আবেদীনের নেতৃত্বে গল্লামারিতে আক্রমণ।', strong: true}], width: 520, left: 40, bottom: 46}} />},
-  {dur: 10, node: (f) => <PhotoShot k="shipyard1" frames={f} placeLabel="খুলনা শিপইয়ার্ড" kicker="রূপসা নদী, শিপইয়ার্ডের কাছে"
+  {dur: 10, node: (f) => <PhotoShot k="shipyard1" frames={f} from={[1.0, 0, 0]} to={[1.06, -16, 0]} placeLabel="খুলনা শিপইয়ার্ড" kicker="রূপসা নদী, শিপইয়ার্ডের কাছে"
     lines={[{t: 1.0, text: 'মুক্তিযোদ্ধাদের লঞ্চ অতর্কিত আক্রমণের মুখে পড়লো; একজন শহীদ, আহত আরও অনেকে।'}, {t: 4.6, text: 'বিজয়ের রাতেও খুলনার মাটি ভিজলো রক্তে।', strong: true}]} />},
 
   // ===== S7: সতেরোই ডিসেম্বর (30s) =====
   {dur: 8, node: (f) => <TextShot frames={f} kicker="সতেরোই ডিসেম্বর, ভোর" big="প্রতিরোধ ভেঙে পড়লো" bigSize={78} lines={[
     {t: 1.6, text: 'শিরোমণির নসু খানের ইটভাটার কাছে হানাদাররা আত্মসমর্পণে বাধ্য হলো।', size: 32}]} />},
-  {dur: 12, node: (f) => <PhotoShot k={pick('circuit2', 'circuit3', 'circuit1')} frames={f} placeLabel="খুলনা সার্কিট হাউস" kicker="সতেরোই ডিসেম্বরের সকাল"
+  {dur: 12, node: (f) => <PhotoShot k={pick('circuit2', 'circuit3', 'circuit1')} frames={f} badge="২০১৮ সালের ছবি" pos="50% 40%" placeLabel="খুলনা সার্কিট হাউস মাঠ" kicker="সতেরোই ডিসেম্বরের সকাল"
     lines={[{t: 1.2, text: 'সার্কিট হাউসে মেজর জয়নাল আবেদীন আর গাজী রহমতউল্লাহ দাদু যৌথভাবে তুললেন স্বাধীন বাংলাদেশের পতাকা।', strong: true}, {t: 5.0, text: 'শহীদ হাদিস পার্কেও উড়লো আরেকটি পতাকা।'}]} />},
   {dur: 10, node: (f) => <TextShot frames={f} flag kicker="সতেরোই ডিসেম্বর, দুপুর" lines={[
     {t: 0.8, text: 'জুমার নামাজের পর সার্কিট হাউস মাঠে আনুষ্ঠানিক আত্মসমর্পণ করলেন হায়াত খান — বিভিন্ন বর্ণনায় প্রায় তিন হাজার সাত শ সেনাসহ।', size: 30},

@@ -16,12 +16,11 @@ python3 scripts/make-credits.py             # regenerates CREDITS.md
 - `src/ui.tsx` — Ken Burns photo shots, typography shots, 1971 flag, bottom-right "by NS"
 - `CREDITS.md` — photo credits, licences and the verification notes for every named place
 
-## Status (work in progress)
-Segment renders A–G (all non-photo shots) are complete, but the final MP4 is **not** committed: `upload.wikimedia.org` rate-limited (HTTP 429) the build machine's IP, so only the Rupsha photo (`public/photos/rupsha1.jpg`) could be downloaded. Metadata for the other verified Commons photos is in `src/photo-meta.json`.
-To finish on a machine/IP that can reach Commons:
+## Build notes
+The final video was rendered as frame-range segments (see `scripts/render-segments.sh`, `scripts/assemble.sh`) and stitched with ffmpeg stream copy:
+
 ```bash
-python3 scripts/fetch-photos.py && node scripts/manifest.mjs
-FORCE=1 scripts/render-segments.sh H:870-1049 I:2010-2429 J:2700-3119 K:3540-3929 L:6330-6629 M:6870-7229 N:8580-8999
-# (A:0-869 B:1050-2009 C:2430-2699 D:3120-3539 E:3930-6329 F:6630-6869 G:7230-8579 are photo-independent)
-scripts/assemble.sh
+scripts/render-segments.sh A:0-869 H:870-1049 B:1050-2009 I:2010-2429 C:2430-2699 J:2700-3119 D:3120-3539 K:3540-3929 E:3930-6329 L:6330-6629 F:6630-6869 M:6870-7229 G:7230-8579 N:8580-8999
+scripts/assemble.sh   # -> khulna-detailed-visuals.mp4 (no audio stream)
 ```
+Photos live in `public/photos/` (keys in `scripts/photos.txt`; verification notes in `scripts/used.txt` and `CREDITS.md`). Shiromoni has no verified photo on Commons, so it is shown with an animated map and typography.
