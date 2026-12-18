@@ -1,0 +1,363 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:'HS';font-weight:500;src:url(fonts/HindSiliguri-Medium.ttf)}
+@font-face{font-family:'HS';font-weight:700;src:url(fonts/HindSiliguri-Bold.ttf)}
+body{margin:0;background:#000}
+</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script>
+const W = 1080, H = 1920, FPS = 30;
+const out = document.getElementById('out'), ctx = out.getContext('2d');
+const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+const tmpS = mk(), tmpM = mk();
+const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2, eo = t => 1 - Math.pow(1 - clamp(t), 3);
+const sm = (a, b, t) => ease(clamp((t - a) / (b - a)));
+const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+function hex(c){return [1,3,5].map(i=>parseInt(c.slice(i,i+2),16));}
+function rgb(a){return '#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');}
+const mix = (c1,c2,t) => { const a=hex(c1),b=hex(c2); return rgb(a.map((v,i)=>lerp(v,b[i],t))); };
+const GOLD = '#f6c453', GOLD2 = '#ffe08a', CREAM = '#fff3dc';
+
+// ---------------- scenes / text ----------------
+const SC = [[0,6],[6,17],[17,26.5],[26.5,37.5],[37.5,47],[47,54],[54,60]];
+const LINES = [
+  { text: 'আজ শুক্রবার! দুটো আমল আজই করো।' },
+  { text: 'সূরা কাহফ পড়ো — দুই জুমার মাঝে নূর জ্বলবে।', ref: 'Sahih Muslim 809' },
+  { text: 'প্রথম দশ আয়াত দাজ্জালের ফিতনা থেকে হিফাজত।' },
+  { text: 'বেশি বেশি দরুদ পড়ো — একবার দরুদে দশগুণ রহমত।', ref: 'Sahih Muslim 408' },
+  { text: 'শুক্রবারে দরুদ নবীজির কাছে পৌঁছে যায়।', ref: 'Abu Dawud 1531' },
+  { text: 'সকালে কাহফ, সারাদিন দরুদ — আজই শুরু করো, In Sha Allah।' },
+];
+const TR = 1.0;
+
+// ---------------- assets ----------------
+const IMG = {};
+const NAMES = [];
+for (const p of ['dawn','teal','night','morn','night2','end']) for (const v of 'ab') NAMES.push(`wash_${p}_${v}`);
+for (const p of ['dawn','night','day']) for (const v of 'ab') NAMES.push(`mq_${p}_${v}`, `ground_${p}_${v}`);
+for (const v of 'ab') NAMES.push(`quran_${v}`, `beads_${v}`, `dome_${v}`);
+function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=src;});}
+function tint(img, color, a) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img,0,0); x.globalCompositeOperation='source-atop'; x.fillStyle=color; x.globalAlpha=a; x.fillRect(0,0,c.width,c.height); return c; }
+async function init() {
+  await Promise.all([document.fonts.load('700 70px HS','আজ শুক্রবার'), document.fonts.load('500 70px HS','আজ')]);
+  await Promise.all(NAMES.map(async n => IMG[n] = await loadImg(`plates/${n}.png`)));
+  for (const v of 'ab') {
+    IMG['mq_dawn_'+v] = tint(IMG['mq_dawn_'+v], '#0c0620', .55);
+    IMG['mq_night_'+v] = tint(IMG['mq_night_'+v], '#02040f', .6);
+    IMG['mq_day_'+v] = tint(IMG['mq_day_'+v], '#120a2c', .5);
+    IMG['ground_dawn_'+v] = tint(IMG['ground_dawn_'+v], '#07031a', .5);
+    IMG['ground_night_'+v] = tint(IMG['ground_night_'+v], '#010208', .55);
+    IMG['ground_day_'+v] = tint(IMG['ground_day_'+v], '#0e0828', .45);
+  }
+  for (const v of 'ab') IMG['dome_'+v] = tint(IMG['dome_'+v], '#050a22', .42);
+  // grain
+  window.GR = [0,1].map(()=>{ const c=document.createElement('canvas'); c.width=540; c.height=960; const x=c.getContext('2d'); const d=x.createImageData(540,960); for(let i=0;i<d.data.length;i+=4){const v=128+(Math.random()+Math.random()+Math.random()-1.5)*70; d.data[i]=d.data[i+1]=d.data[i+2]=v; d.data[i+3]=255;} x.putImageData(d,0,0); return c; });
+  buildSubs();
+}
+
+// ---------------- drawing helpers ----------------
+function sky(c, stops) { const g = c.createLinearGradient(0,0,0,H); stops.forEach(([p,col])=>g.addColorStop(p,col)); c.fillStyle=g; c.fillRect(0,0,W,H); }
+const SKY = {
+  dawn:  [[0,'#1d1b4e'],[.3,'#4d3580'],[.55,'#c8658a'],[.7,'#f6a96b'],[.8,'#ffd98f'],[1,'#3b2a5e']],
+  teal:  [[0,'#0b2542'],[.3,'#17566a'],[.55,'#3f8a86'],[.72,'#e3b979'],[.8,'#ffe0a0'],[1,'#1b2c4a']],
+  night: [[0,'#080a2a'],[.3,'#1f1658'],[.55,'#47287a'],[.72,'#8a4f8f'],[.8,'#c98aa8'],[1,'#1a1038']],
+  morn:  [[0,'#4f87b8'],[.3,'#8fc1d2'],[.55,'#f2dfb2'],[.72,'#ffcf78'],[.8,'#ffe7a8'],[1,'#3a2f60']],
+  night2:[[0,'#050f26'],[.3,'#0b2a50'],[.55,'#17506a'],[.72,'#3f8077'],[.8,'#8fc4a0'],[1,'#0a1c2a']],
+  end:   [[0,'#050820'],[.35,'#0d1648'],[.7,'#1a2670'],[1,'#0a0f34']],
+};
+function washDraw(c, key, t, a = 1) { c.globalAlpha = .95 * a; c.drawImage(IMG[`wash_${key}_a`],0,0); c.globalAlpha = a * (.15 + .6 * (.5 + .5 * Math.sin(t * .9))); c.drawImage(IMG[`wash_${key}_b`],0,0); c.globalAlpha = 1; }
+function glow(c, x, y, r, col, a = 1) { const g = c.createRadialGradient(x,y,0,x,y,r); const [R,G,Bl] = hex(col); g.addColorStop(0,`rgba(${R},${G},${Bl},${a})`); g.addColorStop(.4,`rgba(${R},${G},${Bl},${a*.35})`); g.addColorStop(1,`rgba(${R},${G},${Bl},0)`); c.globalCompositeOperation='lighter'; c.fillStyle=g; c.fillRect(x-r,y-r,2*r,2*r); c.globalCompositeOperation='source-over'; }
+function rays(c, cx, cy, n, rot, len, col, a) {
+  c.save(); c.globalCompositeOperation = 'lighter'; const [R,G,Bl] = hex(col);
+  for (let i = 0; i < n; i++) { const ang = rot + i * Math.PI * 2 / n + hash(i) * .12, w = .035 + hash(i + 9) * .05; const g = c.createRadialGradient(cx,cy,0,cx,cy,len * (.7 + hash(i+3) * .5)); g.addColorStop(0,`rgba(${R},${G},${Bl},${a})`); g.addColorStop(1,`rgba(${R},${G},${Bl},0)`); c.fillStyle = g; c.beginPath(); c.moveTo(cx,cy); c.lineTo(cx+Math.cos(ang-w)*len*1.4, cy+Math.sin(ang-w)*len*1.4); c.lineTo(cx+Math.cos(ang+w)*len*1.4, cy+Math.sin(ang+w)*len*1.4); c.fill(); }
+  c.restore();
+}
+function dust(c, t, seed, n, x0, x1, y0, y1, up, col, size, a = 1) {
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) { const sp = (.5 + hash(i+seed) ) * up, ph = hash(i*3+seed+1); const yy = ((ph * 1000 - t * sp) % (y1 - y0) + (y1 - y0)) % (y1 - y0) + y0; const xx = lerp(x0, x1, hash(i*7+seed)) + Math.sin(t * .8 + i) * 18; const fl = .5 + .5 * Math.sin(t * 2.2 + i * 1.7); const fade = Math.sin(Math.PI * clamp((yy - y0) / (y1 - y0))); c.fillStyle = col; c.globalAlpha = a * fl * fade; c.beginPath(); c.arc(xx, yy, size * (.5 + hash(i+5)), 0, 7); c.fill(); }
+  c.restore(); c.globalAlpha = 1;
+}
+function stars(c, t, n, ymax, a = 1) { c.save(); for (let i = 0; i < n; i++) { const x = hash(i) * W, y = hash(i + 50) * ymax, tw = .4 + .6 * Math.abs(Math.sin(t * (.8 + hash(i+9) * 1.5) + i)); c.globalAlpha = a * tw; c.fillStyle = '#fff6df'; const s = 1.5 + hash(i+20) * 2.6; c.beginPath(); c.arc(x, y, s, 0, 7); c.fill(); if (hash(i+3) > .85) { c.strokeStyle = '#fff6df'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x-s*3,y); c.lineTo(x+s*3,y); c.moveTo(x,y-s*3); c.lineTo(x,y+s*3); c.stroke(); } } c.restore(); }
+function birds(c, t, a = 1) { c.save(); c.strokeStyle = '#2a1a48'; c.globalAlpha = a; c.lineWidth = 5; c.lineCap = 'round'; for (let i = 0; i < 6; i++) { const x = ((t * 110 + i * 95) % 1500) - 200, y = 520 + i * 42 + Math.sin(t * 1.3 + i) * 26 - (i % 2) * 90, f = Math.sin(t * 8 + i * 1.3), s = 1 - i * .08; c.beginPath(); c.moveTo(x - 30*s, y - 10*s*f - 6); c.quadraticCurveTo(x - 14*s, y - 20*s*f - 8, x, y); c.quadraticCurveTo(x + 14*s, y - 20*s*f - 8, x + 30*s, y - 10*s*f - 6); c.stroke(); } c.restore(); }
+function archWin(c, x, y, w, h, a) { c.beginPath(); c.moveTo(x - w/2, y + h/2); c.lineTo(x - w/2, y - h/4); c.arc(x, y - h/4, w/2, Math.PI, 0); c.lineTo(x + w/2, y + h/2); c.closePath(); c.fillStyle = `rgba(255,214,120,${a})`; c.fill(); }
+const WINS = [[540,560,34,70],[440,585,26,54],[640,585,26,54],[250,615,22,46],[830,615,22,46],[170,470,10,34],[910,470,10,34]];
+function mosqueDraw(c, key, t, scale, cx, base, lit = 1) {
+  const st = Math.floor(t * 5) % 2, v = 'ab'[st]; c.save(); c.translate(cx + (st ? 1.5 : -1), base); c.scale(scale, scale); c.drawImage(IMG[`mq_${key}_${v}`], -540, -640);
+  WINS.forEach(([x, y, w, h], i) => { const fl = .8 + .2 * Math.sin(t * 3 + i * 2); archWin(c, x - 540, y - 640, w, h, lit * fl); });
+  c.restore();
+}
+function groundDraw(c, key, t, topY, al = 1) { const v = 'ab'[Math.floor(t * 5) % 2]; const [c1, c2] = key === 'day' ? ['#2c2352', '#150e30'] : key === 'night' ? ['#0b1228', '#03060f'] : ['#1d1438', '#0c071e']; c.save(); c.globalAlpha = al; const g = c.createLinearGradient(0, topY + 40, 0, H); g.addColorStop(0, c1); g.addColorStop(1, c2); c.fillStyle = g; c.fillRect(0, topY + 95, W, H); c.drawImage(IMG[`ground_${key}_${v}`], 0, topY - 40); c.restore(); }
+function quranDraw(c, t, cx, cy, s, flip = true) {
+  const v = 'ab'[Math.floor(t * 5) % 2]; c.save(); c.translate(cx, cy); c.scale(s, s); c.drawImage(IMG['quran_' + v], -450, -300);
+  if (flip) { const ph = (t % 3.2) / 1.3; if (ph < 1) { const a = ph * Math.PI, ex = Math.cos(a) * 350, lift = Math.sin(a) * 70; c.beginPath(); c.moveTo(0, -160); c.lineTo(0, 72); c.lineTo(ex, 48 - lift * .2); c.lineTo(ex * 1.05, -178 - lift); c.closePath(); const g = c.createLinearGradient(0, 0, ex, 0); g.addColorStop(0, '#f7ead0'); g.addColorStop(1, '#fffaf0'); c.fillStyle = g; c.globalAlpha = .93; c.fill(); c.strokeStyle = '#8a6a3a'; c.lineWidth = 2; c.stroke(); c.globalAlpha = 1; } }
+  c.restore();
+}
+const BEAD = k => { const a = -Math.PI / 2 + k * 2 * Math.PI / 40; return k === 20 ? [350, 620] : [350 + 240 * Math.cos(a), 380 + 240 * Math.sin(a)]; };
+function beadsDraw(c, t, px, py, s, amp, lit = [], glowAll = 0) {
+  const v = 'ab'[Math.floor(t * 5) % 2], rot = Math.sin(t * 1.6) * amp; c.save(); c.translate(px, py); c.rotate(rot); c.scale(s, s); c.translate(-350, -40); c.drawImage(IMG['beads_' + v], 0, 0);
+  const pts = lit.map(k => BEAD(k)); c.restore();
+  // glows in world coords
+  c.save(); c.translate(px, py); c.rotate(rot); c.scale(s, s); c.translate(-350, -40);
+  lit.forEach((k, i) => { const [x, y] = BEAD(k); glow(c, x, y, 70 + 10 * Math.sin(t * 5 + i), '#ffd06a', .9); });
+  if (glowAll) for (let k = 0; k < 40; k += 2) { const [x, y] = BEAD(k); glow(c, x, y, 44, '#ffd06a', glowAll * (.5 + .5 * Math.sin(t * 4 + k))); }
+  c.restore();
+}
+function beadWorld(px, py, s, amp, t, k) { const [x, y] = BEAD(k), r = Math.sin(t * 1.6) * amp; const dx = (x - 350) * s, dy = (y - 40) * s; return [px + dx * Math.cos(r) - dy * Math.sin(r), py + dx * Math.sin(r) + dy * Math.cos(r)]; }
+const CRC = document.createElement('canvas');
+function crescent(c, x, y, r, col, a = 1) { const n = Math.ceil(r * 2.4); CRC.width = n; CRC.height = n; const q = CRC.getContext('2d'); q.fillStyle = col; q.beginPath(); q.arc(n / 2, n / 2, r, 0, 7); q.fill(); q.globalCompositeOperation = 'destination-out'; q.beginPath(); q.arc(n / 2 + r * .42, n / 2 - r * .12, r * .86, 0, 7); q.fill(); c.save(); c.globalAlpha = a; c.drawImage(CRC, x - n / 2, y - n / 2); c.restore(); }
+function textFx(c, str, x, y, size, t0, t, opts = {}) {
+  // brush-wipe reveal text with gold gradient + glow
+  const p = clamp((t - t0) / (opts.dur || .9)); if (p <= 0) return;
+  c.save(); c.font = `${opts.w || 700} ${size}px HS`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  const wdt = c.measureText(str).width; const rx = x - wdt / 2 - 30, rw = (wdt + 60) * eo(p);
+  c.beginPath(); c.moveTo(rx, y - size * 1.2); c.lineTo(rx + rw + 30, y - size * 1.2); c.lineTo(rx + rw - 10, y + size * .5); c.lineTo(rx, y + size * .5); c.closePath(); c.clip();
+  c.translate(0, (1 - eo(p)) * 14);
+  const g = c.createLinearGradient(0, y - size, 0, y + size * .2); g.addColorStop(0, opts.c1 || '#fff2b8'); g.addColorStop(.55, opts.c2 || GOLD); g.addColorStop(1, opts.c3 || '#d89322');
+  c.shadowColor = opts.glow || 'rgba(255,190,70,.75)'; c.shadowBlur = 28; c.fillStyle = g; c.fillText(str, x, y);
+  c.shadowBlur = 0; c.lineWidth = 3; c.strokeStyle = 'rgba(70,35,10,.55)'; c.strokeText(str, x, y); c.fillText(str, x, y);
+  c.restore();
+}
+function refChip(c, str, t0, t, x, y) {
+  const p = eo((t - t0) / .7); if (p <= 0) return; c.save(); c.globalAlpha = p; c.font = '500 36px HS'; const w = c.measureText(str).width + 70;
+  c.translate(x, y + (1 - p) * 16); c.fillStyle = 'rgba(20,14,48,.62)'; c.strokeStyle = GOLD; c.lineWidth = 2.5; rr(c, -w/2, -34, w, 68, 34); c.fill(); c.stroke();
+  c.fillStyle = GOLD2; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('✦  ' + str, 0, 3); c.restore();
+}
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+function bezier(p0, p1, p2, p3, u) { const a = 1 - u; return [a*a*a*p0[0] + 3*a*a*u*p1[0] + 3*a*u*u*p2[0] + u*u*u*p3[0], a*a*a*p0[1] + 3*a*a*u*p1[1] + 3*a*u*u*p2[1] + u*u*u*p3[1]]; }
+
+// ---------------- scenes ----------------
+function camera(c, lt, D, z0, z1, ox = 0, oy = 0) { const z = lerp(z0, z1, lt / D); c.translate(W / 2 + ox * lt, 900 + oy * lt); c.scale(z, z); c.translate(-W / 2, -900); }
+
+const SCENE = [
+ // S1 dawn
+ (c, lt, D) => {
+  c.save(); camera(c, lt, D, 1.0, 1.07);
+  sky(c, SKY.dawn); washDraw(c, 'dawn', lt);
+  const sy = lerp(1560, 1120, ease(clamp(lt / 5.5))); glow(c, 540, sy, 640, '#ffcf80', .9); rays(c, 540, sy, 22, lt * .05, 1400, '#ffe3a0', .16 + .1 * sm(0, 3, lt));
+  c.fillStyle = '#ffe9b0'; c.globalAlpha = .96; c.beginPath(); c.arc(540, sy, 130, 0, 7); c.fill(); c.globalAlpha = 1;
+  stars(c, lt, 40, 500, clamp(1 - lt / 3));
+  birds(c, lt, sm(.5, 1.5, lt));
+  mosqueDraw(c, 'dawn', lt, 1.0, 540, 1500, .35 + .4 * sm(1, 5, lt)); groundDraw(c, 'dawn', lt, 1470);
+  dust(c, lt, 3, 40, 100, 980, 900, 1500, 40, '#ffe3a0', 3.5, .8);
+  c.restore();
+  textFx(c, 'শুক্রবার', 540, 430, 230, .3, lt, { dur: 1.1 });
+  textFx(c, '✦  দুটি আমল  ✦', 540, 560, 78, 1.6, lt, { w: 500, c1: '#ffffff', c2: '#ffe9b0', c3: '#f1c46a' });
+ },
+ // S2 Kahf
+ (c, lt, D) => {
+  c.save(); camera(c, lt, D, 1.0, 1.05);
+  sky(c, SKY.teal); washDraw(c, 'teal', lt);
+  stars(c, lt, 50, 700, .6);
+  glow(c, 540, 1180, 800, '#ffd68a', .5);
+  // two Fridays: lanterns + arc of nur
+  const lx = [190, 890], ly = 760;
+  const arc = clamp((lt - 2.2) / 4);
+  c.save(); c.lineCap = 'round';
+  for (let pass = 0; pass < 3; pass++) { c.beginPath(); const N = Math.floor(80 * ease(arc)); for (let i = 0; i <= N; i++) { const u = i / 80, x = lerp(lx[0], lx[1], u), y = ly - 260 * Math.sin(Math.PI * u) + Math.sin(u * 30 + lt * 3) * 3 * pass; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.strokeStyle = ['rgba(255,214,120,.18)', 'rgba(255,224,150,.45)', '#fff1c0'][pass]; c.lineWidth = [34, 14, 4][pass]; c.stroke(); } c.restore();
+  lx.forEach((x, i) => { const sw = Math.sin(lt * 1.4 + i * 2) * .06; c.save(); c.translate(x, 560); c.rotate(sw); c.strokeStyle = '#2a1d4f'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, -120); c.lineTo(0, 0); c.stroke(); c.fillStyle = '#2a1d4f'; rr(c, -34, 0, 68, 110, 14); c.fill(); glow(c, 0, 60, 150, '#ffd47a', .95); c.fillStyle = '#ffe6a0'; rr(c, -22, 14, 44, 82, 10); c.fill(); c.restore(); });
+  if (arc > .3) { c.save(); c.globalAlpha = sm(.3, 1, arc); c.font = '700 60px HS'; c.textAlign = 'center'; c.fillStyle = '#fff2c0'; c.shadowColor = '#ffc860'; c.shadowBlur = 24; c.fillText('নূর', 540, ly - 300); c.restore(); }
+  mosqueDraw(c, 'night', lt, .5, 540, 1330, .9);
+  // light column from Quran
+  c.save(); c.globalCompositeOperation = 'lighter'; const gg = c.createLinearGradient(0, 1250, 0, 300); gg.addColorStop(0, 'rgba(255,220,140,.55)'); gg.addColorStop(1, 'rgba(255,220,140,0)'); c.fillStyle = gg; c.beginPath(); c.moveTo(380, 1250); c.lineTo(700, 1250); c.lineTo(900 + Math.sin(lt) * 30, 300); c.lineTo(180 + Math.sin(lt * .8) * 30, 300); c.closePath(); c.fill(); c.restore();
+  groundDraw(c, 'night', lt, 1330);
+  const qs = lerp(.4, 1.0, eo(clamp(lt / 1.6))); quranDraw(c, lt, 540, 1250, qs);
+  glow(c, 540, 1150, 420, '#ffe0a0', .55);
+  dust(c, lt, 11, 70, 300, 780, 350, 1250, 70, '#ffe6a8', 4, .95);
+  c.restore();
+  textFx(c, 'সূরা কাহফ', 540, 380, 150, .2, lt, { dur: 1.1 });
+  refChip(c, LINES[1].ref, 5.2, lt, 540, 1470);
+ },
+ // S3 ten ayat shield
+ (c, lt, D) => {
+  c.save(); camera(c, lt, D, 1.0, 1.04);
+  sky(c, SKY.night); washDraw(c, 'night', lt); stars(c, lt, 90, 900, .9);
+  crescent(c, 880, 420, 70, '#ffe9b0', .95); glow(c, 880, 420, 260, '#ffd88a', .35);
+  const cx = 540, cy = 1130, R = 400;
+  mosqueDraw(c, 'night', lt, .55, 540, 1260, .9); groundDraw(c, 'night', lt, 1260);
+  // smoke of fitna
+  for (let j = 0; j < 8; j++) { const side = j % 2 ? 1 : -1; const u = clamp((lt - 1 - j * .35) / 5.5); const gx = cx + side * (R + 40 + (j % 3) * 30); const x = lerp(cx + side * 760, gx, eo(u)); const y = 760 + (j * 97) % 380; const hit = clamp((lt - 7.2 - j * .15) / 1.4); const a = (1 - hit) * .75 * Math.min(1, u * 3); if (a > 0.01) { const rx = x + side * hit * 380; c.save(); for (let k = 0; k < 6; k++) { const px = rx + Math.sin(lt + k * 2 + j) * 40 - side * k * 30, py = y + Math.cos(lt * .8 + k + j) * 30 + k * 8, rad = 120 - k * 6; const g = c.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, `rgba(18,8,34,${a})`); g.addColorStop(1, 'rgba(18,8,34,0)'); c.fillStyle = g; c.fillRect(px - rad, py - rad, rad * 2, rad * 2); } c.restore(); } }
+  // shield fill
+  const shield = sm(7.0, 8.6, lt);
+  if (shield > 0) { const g = c.createRadialGradient(cx, cy, 80, cx, cy, R + 40); g.addColorStop(0, 'rgba(255,214,120,0)'); g.addColorStop(.8, `rgba(255,214,120,${.18 * shield})`); g.addColorStop(1, `rgba(255,236,170,${.55 * shield})`); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R + 40, Math.PI, 0); c.closePath(); c.fill(); c.restore(); }
+  // arch connections
+  c.save(); c.lineCap = 'round';
+  const AP = k => { const a = Math.PI * (1.06 + .88 * k / 9); return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; };
+  for (let k = 0; k < 9; k++) { const sT = 1.2 + k * .62 + .5; const p = clamp((lt - sT) / .6); if (p <= 0) continue; const a = AP(k), b = AP(k + 1); const e = [lerp(a[0], b[0], p), lerp(a[1], b[1], p)]; [[26, 'rgba(255,214,120,.2)'], [10, 'rgba(255,230,150,.5)'], [3.5, '#fff3c4']].forEach(([w, col]) => { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(e[0], e[1]); c.strokeStyle = col; c.lineWidth = w; c.stroke(); }); }
+  c.restore();
+  // orbs rise from Quran
+  for (let k = 0; k < 10; k++) { const s0 = 1.2 + k * .62; const p = eo((lt - s0) / .9); if (p <= 0) continue; const [tx, ty] = AP(k); const x = lerp(540, tx, p), y = lerp(1170, ty, p) - Math.sin(Math.PI * p) * 80; glow(c, x, y, 95, '#ffd47a', .95 * p); c.fillStyle = '#fff4d0'; c.beginPath(); c.arc(x, y, 30, 0, 7); c.fill(); c.strokeStyle = GOLD; c.lineWidth = 3; c.stroke(); c.fillStyle = '#4a2c0a'; c.font = '700 36px HS'; c.textAlign = 'center'; c.fillText(['১','২','৩','৪','৫','৬','৭','৮','৯','১০'][k], x, y + 13); }
+  quranDraw(c, lt, 540, 1200, .62); glow(c, 540, 1150, 300, '#ffe0a0', .4);
+  dust(c, lt, 21, 50, 200, 880, 500, 1250, 45, '#ffe6a8', 3.5, .8);
+  c.restore();
+  textFx(c, 'প্রথম ১০ আয়াত', 540, 380, 124, .2, lt, { dur: 1.1 });
+  textFx(c, 'ফিতনা থেকে ঢাল', 540, 510, 70, 1.4, lt, { w: 500, c1: '#fff', c2: '#ffe9b0', c3: '#f1c46a' });
+  if (lt > 7.4) { c.save(); c.globalAlpha = sm(7.4, 8.4, lt); c.font = '700 54px HS'; c.textAlign = 'center'; c.fillStyle = '#fff2c0'; c.shadowColor = '#ffc860'; c.shadowBlur = 26; c.fillText('হিফাজত', 540, 860 + Math.sin(lt * 2) * 4); c.restore(); }
+ },
+ // S4 durood beads
+ (c, lt, D) => {
+  c.save(); camera(c, lt, D, 1.0, 1.06);
+  sky(c, SKY.morn); washDraw(c, 'morn', lt);
+  const px = 540, py = 330, s = 1.0, amp = .05;
+  const lit = lt > 2.8 ? [6] : [];
+  glow(c, 540, 800, 900, '#fff0b8', .5); rays(c, 540, 800, 26, lt * -.06, 1300, '#fff2c0', .14);
+  beadsDraw(c, lt, px, py, s, amp, lit, sm(3, 6, lt) * .6);
+  // ten rays burst from bead
+  if (lt > 5) { const [bx, by] = beadWorld(px, py, s, amp, lt, 6); const p = eo((lt - 5) / 1.0); c.save(); c.lineCap = 'round'; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i - 4.5) * .31 + (i % 2 ? .03 : -.03); const L = 360 + (i % 3) * 50; const ex = bx + Math.cos(a - .0) * L * p, ey = by + Math.sin(a) * L * p - 0; [[22, 'rgba(255,200,90,.22)'], [8, 'rgba(255,225,140,.6)'], [3, '#fff6d0']].forEach(([w, col]) => { c.beginPath(); c.moveTo(bx, by); c.lineTo(ex, ey); c.strokeStyle = col; c.lineWidth = w; c.stroke(); }); glow(c, ex, ey, 60, '#ffd06a', .9 * p); c.fillStyle = '#fff6d0'; c.font = '700 34px HS'; c.textAlign = 'center'; c.globalAlpha = p; c.fillText(['১','২','৩','৪','৫','৬','৭','৮','৯','১০'][i], ex, ey - 44); c.globalAlpha = 1; } c.restore(); }
+  // petals of rahmat
+  if (lt > 6) { c.save(); for (let i = 0; i < 40; i++) { const ph = hash(i), x = 60 + hash(i + 7) * 960 + Math.sin(lt * 1.3 + i) * 40, y = ((lt - 6) * (120 + 90 * hash(i + 3)) + ph * 1800) % 1900 - 100; c.globalAlpha = .85 * sm(6, 7, lt); c.fillStyle = i % 3 ? '#ffe08a' : '#ffffff'; c.save(); c.translate(x, y); c.rotate(lt * 1.5 + i); c.beginPath(); c.ellipse(0, 0, 9, 16, 0, 0, 7); c.fill(); c.restore(); } c.restore(); }
+  dust(c, lt, 33, 60, 80, 1000, 200, 1500, 45, '#fff0b8', 3.2, .8);
+  c.restore();
+  textFx(c, 'দরুদ শরীফ', 540, 240, 120, .2, lt, { dur: 1.0, glow: 'rgba(255,255,255,.6)', c1: '#fff', c2: '#ffd36a', c3: '#c9862a' });
+  if (lt > 5) { c.save(); const p = eo((lt - 5) / .7); c.translate(540, 1290); c.scale(.6 + .4 * p, .6 + .4 * p); c.globalAlpha = p; c.font = '700 200px HS'; c.textAlign = 'center'; c.shadowColor = 'rgba(255,170,40,.8)'; c.shadowBlur = 36; const g = c.createLinearGradient(0, -150, 0, 40); g.addColorStop(0, '#fff2b8'); g.addColorStop(1, '#d89322'); c.fillStyle = g; c.fillText('১০ গুণ', 0, 0); c.restore(); }
+  refChip(c, LINES[3].ref, 7.2, lt, 540, 1440);
+ },
+ // S5 durood reaches
+ (c, lt, D) => {
+  c.save(); camera(c, lt, D, 1.0, 1.06);
+  sky(c, SKY.night2); washDraw(c, 'night2', lt); stars(c, lt, 120, 1000, 1);
+  crescent(c, 220, 380, 64, '#fff0c4', .95); glow(c, 220, 380, 240, '#ffe6a0', .3);
+  // dome far
+  const dx = 800, dy = 1090;
+  glow(c, dx, dy - 200, 520, '#7be0b0', .38 + .12 * Math.sin(lt * 1.5));
+  c.save(); c.translate(dx, dy); c.scale(.82, .82); c.globalAlpha = 1; c.drawImage(IMG['dome_' + 'ab'[Math.floor(lt * 5) % 2]], -260, -600); c.restore();
+  groundDraw(c, 'night', lt, 1110, .9);
+  // small mosque at left bottom as sender
+  mosqueDraw(c, 'night', lt, .55, 300, 1400, .95); groundDraw(c, 'night', lt, 1400);
+  // ribbon
+  const P0 = [300, 1170], P1 = [260, 760], P2 = [560, 1010], P3 = [dx, dy - 270];
+  const grow = clamp((lt - .8) / 3.5);
+  c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+  [[30, .07], [12, .22], [3.5, .9]].forEach(([w, a]) => { c.beginPath(); const N = 120 * ease(grow); for (let i = 0; i <= N; i++) { const [x, y] = bezier(P0, P1, P2, P3, i / 120); i ? c.lineTo(x, y + Math.sin(i * .25 + lt * 3) * 4) : c.moveTo(x, y); } c.strokeStyle = `rgba(255,224,140,${a})`; c.lineWidth = w; c.stroke(); });
+  for (let i = 0; i < 160; i++) { const u = ((lt * .16 + hash(i)) % 1); if (u > grow) continue; const [x, y] = bezier(P0, P1, P2, P3, u); const off = Math.sin(lt * 3 + i) * 22 * Math.sin(Math.PI * u); c.fillStyle = i % 4 ? '#ffe9a8' : '#ffffff'; c.globalAlpha = .9 * Math.sin(Math.PI * u); c.beginPath(); c.arc(x + off, y - off * .6, 2.5 + hash(i + 4) * 4, 0, 7); c.fill(); }
+  c.restore(); c.globalAlpha = 1;
+  if (lt > 4.2) { const p = (lt - 4.2) % 2.2 / 2.2; glow(c, P3[0], P3[1], 120 + 260 * p, '#fff0b8', .8 * (1 - p)); }
+  const [fx, fy] = [P0[0], P0[1]]; glow(c, fx, fy, 160 + 30 * Math.sin(lt * 3), '#ffd88a', .5);
+  dust(c, lt, 55, 40, 100, 1000, 500, 1400, 30, '#bff5d8', 3, .5);
+  c.restore();
+  textFx(c, 'শুক্রবার', 540, 330, 130, .2, lt, { dur: 1.0, c1: '#fff', c2: '#bff5d8', c3: '#4fb08a', glow: 'rgba(120,255,200,.6)' });
+  textFx(c, 'দরুদ পৌঁছে যায়', 540, 450, 78, 1.1, lt, { w: 500, dur: 1.0, c1: '#ffffff', c2: '#ffe9b0', c3: '#f1c46a' });
+  refChip(c, LINES[4].ref, 6.2, lt, 540, 1500);
+ },
+ // S6 whole day
+ (c, lt, D) => {
+  c.save(); camera(c, lt, D, 1.0, 1.04);
+  const u = clamp(lt / (D - .5));
+  const a = SKY.dawn, b = SKY.morn, d = [[0,'#3f6fa8'],[.3,'#7fb5d0'],[.55,'#f6e2b0'],[.72,'#ffc56a'],[.8,'#ffb866'],[1,'#3a2f60']];
+  const k1 = sm(0, .45, u), k2 = sm(.55, 1, u);
+  sky(c, a.map(([p, col], i) => [p, mix(mix(col, b[i][1], k1), d[i][1], k2)])); washDraw(c, k2 > .5 ? 'morn' : 'dawn', lt, .85);
+  const su = u, sx = lerp(130, 950, su), sy = 1180 - 780 * Math.sin(Math.PI * su);
+  glow(c, sx, sy, 620, '#ffe2a0', .9); rays(c, sx, sy, 20, lt * .08, 1500, '#fff0b8', .12);
+  c.fillStyle = '#fff1c4'; c.beginPath(); c.arc(sx, sy, 100, 0, 7); c.fill();
+  birds(c, lt, .8);
+  mosqueDraw(c, k1 < .5 ? 'dawn' : 'day', lt, .56, 540, 1190, .35 + .5 * (1 - k2)); groundDraw(c, 'day', lt, 1160);
+  quranDraw(c, lt, 330, 1380, .56); glow(c, 330, 1300, 260, '#ffe0a0', .35 + .3 * sm(0, 1, lt));
+  beadsDraw(c, lt, 800, 1060, .5, .07, [], sm(2.5, 4, lt) * .7);
+  dust(c, lt, 77, 50, 60, 1020, 700, 1500, 40, '#fff0b8', 3.2, .7);
+  c.restore();
+  textFx(c, 'সকালে কাহফ', 540, 330, 120, .2, lt, { dur: .9 });
+  textFx(c, 'সারাদিন দরুদ', 540, 470, 120, 1.8, lt, { dur: .9, c1: '#fff', c2: '#ffd36a', c3: '#c9862a' });
+  textFx(c, 'আজই শুরু করো', 540, 610, 84, 3.6, lt, { w: 500, dur: .9, c1: '#fff', c2: '#ffe9b0', c3: '#f1c46a' });
+ },
+ // END
+ (c, lt, D) => {
+  c.save(); camera(c, lt, D, 1.0, 1.03);
+  sky(c, SKY.end); washDraw(c, 'end', lt); stars(c, lt, 130, 1300, 1);
+  crescent(c, 540, 560, 190, '#ffe9b0', 1); glow(c, 540, 560, 560, '#ffd88a', .45 + .1 * Math.sin(lt * 2));
+  c.save(); c.globalAlpha = .9; c.fillStyle = '#fff6d6'; [[700, 470, 9], [790, 560, 6]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r + 2 * Math.sin(lt * 3 + x), 0, 7); c.fill(); }); c.restore();
+  mosqueDraw(c, 'night', lt, .62, 540, 1440, .8); groundDraw(c, 'night', lt, 1440);
+  dust(c, lt, 99, 50, 100, 980, 600, 1300, 35, '#ffe6a8', 3, .7);
+  c.restore();
+  // Follow button
+  const p = eo((lt - .6) / .9), pulse = 1 + .035 * Math.sin(lt * 4.2);
+  if (p > 0) {
+    c.save(); c.translate(540, 940); c.scale((.6 + .4 * p) * pulse, (.6 + .4 * p) * pulse); c.globalAlpha = p;
+    for (let i = 0; i < 3; i++) { const q = ((lt * .7 + i / 3) % 1); c.strokeStyle = `rgba(255,214,120,${.5 * (1 - q)})`; c.lineWidth = 5; rr(c, -250 - q * 90, -85 - q * 60, 500 + q * 180, 170 + q * 120, 85 + q * 60); c.stroke(); }
+    const g = c.createLinearGradient(0, -85, 0, 85); g.addColorStop(0, '#ffe9a0'); g.addColorStop(1, '#e39b2a');
+    c.shadowColor = 'rgba(255,190,70,.8)'; c.shadowBlur = 40; c.fillStyle = g; rr(c, -250, -85, 500, 170, 85); c.fill(); c.shadowBlur = 0;
+    c.strokeStyle = '#7a4a10'; c.lineWidth = 4; rr(c, -250, -85, 500, 170, 85); c.stroke();
+    c.fillStyle = '#2a1458'; c.font = '700 96px HS'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('+ Follow', 0, 8);
+    c.restore();
+  }
+ },
+];
+
+// ---------------- subtitles ----------------
+let CHUNKS = [];
+function buildSubs() {
+  const c = ctx; c.font = '700 74px HS';
+  const MAXW = 940;
+  LINES.forEach((L, i) => {
+    const [a, b] = SC[i], s0 = a + .7, s1 = b - .5;
+    const words = L.text.split(/\s+/).map(w => ({ w, wt: w === '—' ? .5 : (w.length + 2) * (/[।!,]$/.test(w) ? 1.25 : 1) }));
+    const tot = words.reduce((s, x) => s + x.wt, 0); let t = s0;
+    words.forEach(x => { x.t0 = t; x.t1 = t + (s1 - s0) * x.wt / tot; t = x.t1; x.wid = c.measureText(x.w).width; });
+    const space = c.measureText(' ').width * 1.1;
+    let cur = [], w = 0;
+    words.forEach(x => { const add = (cur.length ? space : 0) + x.wid; if (w + add > MAXW && cur.length) { CHUNKS.push({ scene: i, words: cur, space }); cur = []; w = 0; } cur.push(x); w += (cur.length > 1 ? space : 0) + x.wid; });
+    if (cur.length) CHUNKS.push({ scene: i, words: cur, space });
+  });
+  CHUNKS.forEach((ch, i) => { ch.t0 = ch.words[0].t0 - .15; ch.t1 = (CHUNKS[i + 1] && CHUNKS[i + 1].scene === ch.scene) ? CHUNKS[i + 1].words[0].t0 - .15 : ch.words[ch.words.length - 1].t1 + .35; });
+}
+function drawSubs(c, t) {
+  const ch = CHUNKS.find(k => t >= k.t0 && t < k.t1); if (!ch) return;
+  const fade = Math.min(sm(ch.t0, ch.t0 + .18, t), 1 - sm(ch.t1 - .15, ch.t1, t) * (ch === CHUNKS[CHUNKS.length - 1] || true ? 1 : 0));
+  c.save(); c.font = '700 74px HS'; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+  let tw = ch.words.reduce((s, x, i) => s + x.wid + (i ? ch.space : 0), 0), x0 = (W - tw) / 2; const y = 1640;
+  // soft backing shade
+  const g = c.createLinearGradient(0, y - 150, 0, y + 110); g.addColorStop(0, 'rgba(8,4,24,0)'); g.addColorStop(.5, 'rgba(8,4,24,.42)'); g.addColorStop(1, 'rgba(8,4,24,0)'); c.fillStyle = g; c.globalAlpha = fade; c.fillRect(0, y - 150, W, 260);
+  let x = x0;
+  ch.words.forEach(wd => {
+    const cur = t >= wd.t0 && t < wd.t1, past = t >= wd.t1;
+    const pop = cur ? 1 + .1 * Math.sin(Math.PI * clamp((t - wd.t0) / .28)) : 1;
+    c.save(); c.globalAlpha = fade * (past ? .95 : cur ? 1 : .55); c.translate(x + wd.wid / 2, y); c.scale(pop, pop);
+    c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = 'rgba(20,8,40,.85)'; c.strokeText(wd.w, -wd.wid / 2, 0);
+    if (cur) { c.shadowColor = 'rgba(255,190,60,.9)'; c.shadowBlur = 26; c.fillStyle = '#ffd04d'; } else c.fillStyle = CREAM;
+    c.fillText(wd.w, -wd.wid / 2, 0); c.restore();
+    if (cur) { const p = eo((t - wd.t0) / .25); c.save(); c.globalAlpha = fade; c.strokeStyle = GOLD; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); const ux = x + 4, uw = (wd.wid - 8) * p; for (let i = 0; i <= 16; i++) { const px = ux + uw * i / 16, py = y + 20 + Math.sin(i * 1.1) * 2.5; i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); c.restore(); }
+    x += wd.wid + ch.space;
+  });
+  c.restore();
+}
+function byNS(c) { c.save(); c.font = '700 34px HS'; c.textAlign = 'right'; c.fillStyle = 'rgba(255,243,220,.85)'; c.shadowColor = 'rgba(10,4,30,.9)'; c.shadowBlur = 8; c.fillText('by NS', W - 44, H - 52); c.restore(); }
+function finish(c, t) {
+  // vignette + grain
+  const v = c.createRadialGradient(W / 2, H / 2, 600, W / 2, H / 2, 1250); v.addColorStop(0, 'rgba(10,4,30,0)'); v.addColorStop(1, 'rgba(10,4,30,.38)'); c.fillStyle = v; c.fillRect(0, 0, W, H);
+  c.save(); c.globalCompositeOperation = 'soft-light'; c.globalAlpha = .38; c.drawImage(GR[Math.floor(t * 8) % 2], 0, 0, W, H); c.restore();
+}
+function drawScene(c, i, lt) { c.save(); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); SCENE[i](c, lt, SC[i][1] - SC[i][0]); c.restore(); }
+function blob(c, cx, cy, r, t) { c.beginPath(); for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2, rr_ = r * (1 + .13 * Math.sin(a * 5 + t * 2) + .08 * Math.sin(a * 9 - t * 3)); const x = cx + Math.cos(a) * rr_, y = cy + Math.sin(a) * rr_; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.closePath(); }
+window.renderFrame = (t) => {
+  let i = SC.findIndex(s => t >= s[0] && t < s[1]); if (i < 0) i = SC.length - 1;
+  const lt = t - SC[i][0];
+  if (i > 0 && lt < TR) {
+    drawScene(ctx, i - 1, t - SC[i - 1][0]);
+    drawScene(tmpS.getContext('2d'), i, lt);
+    const m = tmpM.getContext('2d'); m.clearRect(0, 0, W, H); m.filter = 'blur(40px)'; m.fillStyle = '#fff';
+    const p = eo(lt / TR); const cx = [540, 300, 780, 540, 540, 540][i - 1] || 540; blob(m, cx, 1000, p * 1800, t); m.fill(); m.filter = 'none';
+    const s = tmpS.getContext('2d'); s.globalCompositeOperation = 'destination-in'; s.drawImage(tmpM, 0, 0); s.globalCompositeOperation = 'source-over';
+    ctx.drawImage(tmpS, 0, 0);
+  } else drawScene(ctx, i, lt);
+  finish(ctx, t);
+  if (i < 6) drawSubs(ctx, t);
+  byNS(ctx);
+  if (t < .5) { ctx.fillStyle = `rgba(0,0,0,${1 - t / .5})`; ctx.fillRect(0, 0, W, H); }
+  if (t > 59.5) { ctx.fillStyle = `rgba(0,0,0,${(t - 59.5) / .5})`; ctx.fillRect(0, 0, W, H); }
+};
+window.renderThumb = () => {
+  const c = ctx, t = 1.7; c.save(); c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+  sky(c, SKY.dawn); washDraw(c, 'dawn', t);
+  glow(c, 540, 1060, 760, '#ffcf80', 1); rays(c, 540, 1060, 26, .3, 1500, '#ffe3a0', .2);
+  c.fillStyle = '#ffe9b0'; c.beginPath(); c.arc(540, 1060, 150, 0, 7); c.fill();
+  stars(c, 0, 50, 500, .5);
+  mosqueDraw(c, 'dawn', 0, 1.18, 540, 1560, .85); groundDraw(c, 'dawn', 0, 1540);
+  quranDraw(c, 0, 270, 1690, .5, false); glow(c, 270, 1620, 240, '#ffe0a0', .4);
+  beadsDraw(c, 0, 830, 1500, .42, 0, [], .7);
+  dust(c, 4, 3, 60, 60, 1020, 900, 1600, 40, '#ffe3a0', 4, .9);
+  c.restore();
+  textFx(c, 'শুক্রবারের', 540, 400, 190, -9, 0, { dur: 1 });
+  textFx(c, 'দুই আমল!', 540, 650, 225, -9, 0, { dur: 1, c1: '#ffffff', c2: '#ffd36a', c3: '#e08a1e' });
+  c.save(); c.font = '500 52px HS'; c.textAlign = 'center'; c.fillStyle = CREAM; c.shadowColor = '#1b0f3a'; c.shadowBlur = 12; c.fillText('✦  সূরা কাহফ  •  দরুদ শরীফ  ✦', 540, 790); c.restore();
+  finish(c, 0); byNS(c);
+};
+window.ready = init();
+</script></body></html>

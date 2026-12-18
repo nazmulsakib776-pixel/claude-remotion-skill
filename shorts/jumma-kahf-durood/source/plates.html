@@ -1,0 +1,167 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000">
+<script src="node_modules/p5.brush/dist/brush.js"></script>
+<script>
+const B = window.brush, W = 1080, H = 1920;
+B.createCanvas(W, H);
+const bc = document.querySelector('canvas');
+const OUT = {};
+const lerp = (a, b, t) => a + (b - a) * t;
+function hex(c){return [1,3,5].map(i=>parseInt(c.slice(i,i+2),16));}
+function rgb(a){return '#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');}
+function mix(c1,c2,t){const a=hex(c1),b=hex(c2);return rgb(a.map((v,i)=>lerp(v,b[i],t)));}
+function plate(name, x, y, w, h, fn, seed) {
+  B.clear(); B.seed(seed); B.noiseSeed(seed);
+  B.noFill(); B.noStroke(); B.noHatch();
+  B.push(); B.translate(-W/2, -H/2); fn(); B.pop(); B.render();
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.getContext('2d').drawImage(bc, x, y, w, h, 0, 0, w, h);
+  OUT[name] = c.toDataURL('image/png');
+}
+function R(x0,y0,x1,y1){return [[x0,y0],[x1,y0],[x1,y1],[x0,y1]];}
+function dome(cx,cy,rx,ry,n=26){const p=[];for(let i=0;i<=n;i++){const a=Math.PI+Math.PI*i/n;const s=-Math.sin(a);const k=1+0.10*Math.pow(s,6);p.push([cx+rx*Math.cos(a)*(1-0.12*Math.pow(s,3)*0)*k,cy-ry*s*k*(0.92+0.08*s)]);}return p;}
+function shape(pts, fill, op, edge, wt, bleed=0.12) {
+  B.fill(fill, Math.min(255, op + 40)); B.fillBleed(bleed, 'in'); B.fillTexture(0.25, 0.55);
+  if (edge) { B.set('2B', edge, wt * 2.2); } else B.noStroke();
+  B.polygon(pts);
+}
+// ---------- palettes ----------
+const WASH = {
+  dawn:  ['#2b2a70','#6a3f8c','#e0708a','#f7ab6c','#ffd98f'],
+  teal:  ['#123a5e','#1e6674','#43908a','#ecc57c','#ffe0a0'],
+  night: ['#0d1038','#2a1d62','#533086','#93559a','#c98aa8'],
+  morn:  ['#5a93c4','#9fcad6','#f6e0b0','#ffcf78','#ffe7a8'],
+  night2:['#081635','#0f315a','#1d5870','#43877e','#8fc4a0'],
+  end:   ['#060a22','#0f1850','#1d2b78','#2b3a8a','#46408f'],
+};
+const MQ = { dawn:['#2a1d4f','#150e30'], night:['#0d1633','#060b1c'], day:['#35295e','#1d1540'] };
+const GR = { dawn:['#1b1236','#2c1c4a'], night:['#070d20','#101a38'], day:['#2a2150','#3b2d62'] };
+
+function washPlate(key, seed, variant) {
+  const st = WASH[key];
+  let s = seed;
+  const rnd = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+  plate('wash_' + key + '_' + variant, 0, 0, W, H, () => {
+    for (let k = 0; k < 22; k++) {
+      const r = rnd();
+      const y = lerp(60, 1560, k / 21) + (rnd() - .5) * 160;
+      const col = (() => { const q = Math.max(0, Math.min(1, y / 1560)) * (st.length - 1); const i = Math.min(st.length - 2, Math.floor(q)); return mix(st[i], st[i + 1], q - i); })();
+      const light = rnd() > .5 ? '#ffffff' : '#000000';
+      B.fill(mix(col, light, .16 + rnd() * .12), 62 + rnd() * 50);
+      B.fillBleed(0.5 + rnd() * .4, 'out'); B.fillTexture(0.55, 0.5); B.noStroke();
+      B.circle(rnd() * W, y, 170 + rnd() * 250, 0.9);
+    }
+    // long horizontal washes near horizon
+    for (let k = 0; k < 5; k++) {
+      B.fill(mix(st[3], '#ffffff', .2 + .1 * rnd()), 55 + rnd() * 30);
+      B.fillBleed(0.7, 'out'); B.fillTexture(0.6, 0.5); B.noStroke();
+      B.rect(60 + rnd() * 200, 1150 + k * 60 + rnd() * 80, 700 + rnd() * 250, 110 + rnd() * 80);
+    }
+  }, seed);
+}
+function mosquePlate(key, variant, seed) {
+  const [col, edge] = MQ[key];
+  plate('mq_' + key + '_' + variant, 0, 0, 1080, 700, () => {
+    const mini = (cx) => {
+      shape(R(cx-20,300,cx+20,700), col, 240, edge, 1.3);
+      shape(R(cx-34,330,cx+34,348), col, 240, edge, 1.3);
+      shape(R(cx-13,250,cx+13,332), col, 240, edge, 1.2);
+      shape([[cx-17,250],[cx,175],[cx+17,250]], col, 240, edge, 1.2);
+      B.set('pen', '#d9a441', 1.1); B.line(cx, 176, cx, 140); B.circle(cx, 132, 7, .4);
+    };
+    mini(170); mini(910);
+    shape(R(200,540,300,700), col, 240, edge, 1.3); shape(R(780,540,880,700), col, 240, edge, 1.3);
+    shape(dome(250,540,52,44), col, 240, edge, 1.3); shape(dome(830,540,52,44), col, 240, edge, 1.3);
+    shape(R(300,480,780,700), col, 245, edge, 1.5);
+    shape(dome(390,480,86,70), col, 240, edge, 1.3); shape(dome(690,480,86,70), col, 240, edge, 1.3);
+    shape(R(430,440,650,486), col, 245, edge, 1.3);
+    shape(dome(540,445,140,150), col, 245, edge, 1.6);
+    B.set('pen', '#d9a441', 1.3); B.line(540, 300, 540, 245); B.circle(540, 232, 11, .4);
+    B.set('pen', '#d9a441', 1.0); B.line(533, 236, 546, 226);
+  }, seed);
+}
+function groundPlate(key, variant, seed) {
+  const [c1, c2] = GR[key];
+  plate('ground_' + key + '_' + variant, 0, 0, 1080, 500, () => {
+    const hill = (amp, ph, base, step) => { const p = []; for (let x = -20; x <= 1100; x += 40) p.push([x, base + amp * Math.sin(x / 140 + ph) + amp * .5 * Math.sin(x / 61 + ph * 2)]); p.push([1100, 520], [-20, 520]); return p; };
+    shape(hill(24, 1.0, 40), c2, 235, null, 0, 0.5);
+    shape(hill(20, 3.1, 110), c1, 245, c1, 1.2, 0.5);
+    for (let i = 0; i < 40; i++) { B.set('charcoal', mix(c1, '#ffffff', .12), .8); const x = 30 + i * 26 + (i * 37 % 13), y = 150 + (i * 53 % 200); B.line(x, y, x + 6, y - 18 - (i % 5) * 3); }
+  }, seed);
+}
+function quranPlate(variant, seed) {
+  plate('quran_' + variant, 0, 0, 900, 640, () => {
+    // rehal (wooden stand)
+    const wood = '#6b4423', woodE = '#3b2411';
+    shape([[250,372],[300,372],[690,610],[640,620]], wood, 235, woodE, 1.5);
+    shape([[650,372],[600,372],[210,610],[260,620]], '#7a4e29', 235, woodE, 1.5);
+    shape(R(200,606,700,632), '#5a3a1c', 240, woodE, 1.5);
+    // cover
+    for (const s of [-1, 1]) {
+      shape([[450,128],[450+s*396,104],[450+s*372,372],[450,398]], '#145a52', 245, '#0a2c28', 1.6);
+    }
+    shape([[450,128],[450+0,398],[462,398],[462,128]], '#0e3f39', 245, null, 0, .2);
+    // pages
+    for (const s of [-1, 1]) {
+      const ST = [450,140], SB = [450,372], OT = [450+s*372,122], OB = [450+s*352,348];
+      const P = (u, v) => { const t = [lerp(ST[0],OT[0],u), lerp(ST[1],OT[1],u)-12*Math.sin(Math.PI*u)], b = [lerp(SB[0],OB[0],u), lerp(SB[1],OB[1],u)+8*Math.sin(Math.PI*u)]; return [lerp(t[0],b[0],v), lerp(t[1],b[1],v)]; };
+      const pts = []; for (let i = 0; i <= 10; i++) pts.push(P(i / 10, 0)); for (let i = 10; i >= 0; i--) pts.push(P(i / 10, 1));
+      shape(pts, '#f7ead0', 250, '#8a6a3a', 1.2, 0.25);
+      // gold frame
+      B.set('pen', '#c9953a', 0.9);
+      const f = [P(.07,.06), P(.93,.06), P(.93,.94), P(.07,.94), P(.07,.06)];
+      for (let i = 0; i < 4; i++) B.line(f[i][0], f[i][1], f[i+1][0], f[i+1][1]);
+      // text rows
+      for (let r = 0; r < 11; r++) {
+        const v = .17 + r * .068;
+        let u = .13; B.set('HB', '#4d3319', 0.85);
+        while (u < .84) { const len = .1 + Math.random() * .16; const a = P(u, v), b = P(Math.min(.87, u + len), v); B.line(a[0], a[1], b[0], b[1]); u += len + .035; }
+      }
+      const o = P(.5, .1); B.set('pen', '#c9953a', 1.1); B.circle(o[0], o[1], 13, .3); B.circle(o[0], o[1], 5, .3);
+    }
+  }, seed);
+}
+function beadsPlate(variant, seed) {
+  plate('beads_' + variant, 0, 0, 700, 960, () => {
+    B.set('2B', '#4a3320', 1.6); B.line(350, 30, 350, 142);
+    B.set('pen', '#d9a441', 1.6); B.circle(350, 28, 13, .3);
+    const N = 40, cx = 350, cy = 380, R0 = 240;
+    for (let k = 0; k < N; k++) {
+      if (k === 20) continue;
+      const a = -Math.PI / 2 + k * 2 * Math.PI / N, x = cx + R0 * Math.cos(a), y = cy + R0 * Math.sin(a);
+      const gold = k % 10 === 0;
+      B.fill(gold ? '#e2b04a' : (k % 2 ? '#1c7a72' : '#175f66'), 245); B.fillBleed(.1, 'in'); B.fillTexture(.3, .5);
+      B.set('2B', gold ? '#8a5f14' : '#0b2e33', 1.1);
+      B.circle(x, y, gold ? 21 : 18, .35);
+    }
+    // imam bead + tassel
+    B.fill('#e2b04a', 250); B.fillBleed(.1, 'in'); B.fillTexture(.3, .5); B.set('2B', '#8a5f14', 1.3);
+    B.circle(cx, cy + R0, 28, .3);
+    shape([[cx-24,cy+R0+34],[cx+24,cy+R0+34],[cx+16,cy+R0+120],[cx,cy+R0+138],[cx-16,cy+R0+120]], '#c9953a', 245, '#7a5314', 1.3);
+    B.set('pen', '#e2b04a', 1.2);
+    for (let i = -4; i <= 4; i++) B.line(cx + i * 5, cy + R0 + 130, cx + i * 7, cy + R0 + 215 + (i % 2) * 8);
+  }, seed);
+}
+function domePlate(variant, seed) {
+  plate('dome_' + variant, 0, 0, 520, 640, () => {
+    const g = '#1d7a5a', ge = '#0b3a2c', st = '#2a2a52';
+    const mini = (cx) => {
+      shape(R(cx-14,200,cx+14,620), st, 240, '#12122e', 1.2);
+      shape(R(cx-24,230,cx+24,246), st, 240, '#12122e', 1.2);
+      shape([[cx-14,200],[cx,120],[cx+14,200]], g, 240, ge, 1.2);
+      B.set('pen', '#d9a441', 1); B.line(cx, 122, cx, 90);
+    };
+    mini(60); mini(460);
+    shape(R(120,450,400,625), '#2c2c58', 245, '#12122e', 1.5);
+    shape(R(190,420,330,456), '#2c2c58', 245, '#12122e', 1.3);
+    shape(dome(260,420,112,118), g, 245, ge, 1.6);
+    B.set('pen', '#d9a441', 1.4); B.line(260, 300, 260, 250); B.circle(260, 240, 10, .3);
+  }, seed);
+}
+window.build = async (only) => {
+  const tick = () => new Promise(r => setTimeout(r, 0));
+  if (!only) for (const k of Object.keys(WASH)) for (const [v, sd] of [['a', 11], ['b', 47]]) { washPlate(k, sd + k.length * 7, v); await tick(); }
+  for (const k of Object.keys(MQ)) for (const [v, sd] of [['a', 5], ['b', 23]]) { mosquePlate(k, v, sd); groundPlate(k, v, sd + 100); await tick(); }
+  for (const [v, sd] of [['a', 9], ['b', 31]]) { quranPlate(v, sd); beadsPlate(v, sd + 1); domePlate(v, sd + 2); await tick(); }
+  return OUT;
+};
+</script></body></html>
