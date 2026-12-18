@@ -1,0 +1,17 @@
+<!doctype html><html><body style="margin:0;background:#fff"><script src="../node_modules/p5.brush/dist/brush.js"></script><script src="lib.js"></script><script src="scenes.js"></script>
+<script>
+const c=brush.createCanvas(W,H); document.body.appendChild(c.canvas||c); const CV=(c.canvas||c);
+B.init();
+const _tmp=document.createElement('canvas');
+function snap(type,q,crop){ // crop=[x,y,w,h]
+  const [x,y,w,h]=crop||[0,0,W,H]; _tmp.width=w; _tmp.height=h; const g=_tmp.getContext('2d'); g.clearRect(0,0,w,h);
+  if(type==='jpg'){ g.fillStyle='#000'; g.fillRect(0,0,w,h);} g.drawImage(CV,x,y,w,h,0,0,w,h);
+  return _tmp.toDataURL(type==='jpg'?'image/jpeg':'image/png',q); }
+window.sceneInfo=id=>{ const S=SCENES[id]; const a={}; for(const k in S.actors){ const A=S.actors[k]; a[k]={w:A.w,h:A.h,ax:A.ax,ay:A.ay,n:A.n}; } return {steps:S.bg.length,actors:a}; };
+window.renderBg=(id,k)=>{ // incremental: k=0 clears+base; returns snapshot after step k
+  const S=SCENES[id]; if(k===0){ if(S.base==='#00000000') brush.clear(); else brush.clear(S.base); }
+  B.seed(S.seed+k*13); S.bg[k](); brush.render(); return snap(S.base==='#00000000'?'png':'jpg',.92); };
+window.renderActor=(id,name,i)=>{ const S=SCENES[id], A=(S.actors[name]); brush.clear(); B.seed(S.seed*7+i*31+name.length); A.draw(i,A.n); brush.render();
+  return snap('png',1,[AX-A.ax,AY-A.ay,A.w,A.h]); };
+window.__ready=true;
+</script></body></html>
