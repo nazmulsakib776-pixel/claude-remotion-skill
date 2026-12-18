@@ -1,0 +1,10 @@
+export const W = 1080, H = 1920, FPS = 30;
+export const C = { paper:'#f6e6c4', cream:'#fff4dc', gold:'#ffd25a', goldDk:'#e0a02a', ink:'#2b1a14', night:'#141a38', teal:'#2a6f72', rose:'#e07a5f' };
+export const F = { ui:"'Hind Siliguri', sans-serif", title:"'Noto Serif Bengali', serif" };
+export const clamp01 = (x:number)=>Math.min(1,Math.max(0,x));
+export const ramp = (t:number,a:number,b:number)=>clamp01((t-a)/(b-a));
+export const easeOut = (t:number)=>1-Math.pow(1-clamp01(t),3);
+export const easeIn = (t:number)=>Math.pow(clamp01(t),3);
+export const ease = (t:number)=>{t=clamp01(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;};
+export const lerp = (a:number,b:number,t:number)=>a+(b-a)*t;
+export const hash = (n:number)=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s);};

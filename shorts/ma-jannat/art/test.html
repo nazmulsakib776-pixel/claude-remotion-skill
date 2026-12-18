@@ -1,0 +1,12 @@
+<!doctype html><html><body style="margin:0;background:#fff"><script src="../node_modules/p5.brush/dist/brush.js"></script><script src="lib.js"></script>
+<script>
+const c=brush.createCanvas(W,H); document.body.appendChild(c.canvas||c); window.__ok=false;
+try{ B.init(); B.seed(7); brush.clear(P.paper);
+ // sky wash test
+ B.poly([[0,0],[W,0],[W,900],[0,900]],P.dawn,110);
+ B.poly([[0,1300],[300,1180],[700,1240],[W,1150],[W,H],[0,H]],P.green,190,P.greenDk,1.2);
+ figure({x:330,y:1500,s:1.3,dir:1,kind:'son',legL:[18,-8],legR:[-18,10],armL:[-25,12],armR:[20,14]});
+ figure({x:700,y:1500,s:1.2,dir:-1,kind:'mother',lean:8,armL:[10,25],armR:[-5,20]});
+ brush.render(); window.__ok=true;
+}catch(e){window.__err=String(e.stack||e)}
+</script></body></html>
